@@ -1,0 +1,12 @@
+# Nightly encrypted backups of the database and uploaded photos (see docker/backup.sh).
+# Same Postgres major version as production, so dumps can be test-restored in here.
+FROM restic/restic:0.17.3 AS restic
+
+FROM postgres:16-alpine
+RUN apk add --no-cache curl ca-certificates
+COPY --from=restic /usr/bin/restic /usr/local/bin/restic
+COPY docker/backup.sh /usr/local/bin/aso-backup
+RUN sed -i 's/\r$//' /usr/local/bin/aso-backup && chmod +x /usr/local/bin/aso-backup
+
+ENTRYPOINT ["/usr/local/bin/aso-backup"]
+CMD ["loop"]
